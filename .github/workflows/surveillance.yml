@@ -3,17 +3,32 @@ on:
   schedule:
     - cron: "*/5 * * * *"
   workflow_dispatch:
+permissions:
+  actions: write
+  contents: read
+concurrency:
+  group: surveillance
+  cancel-in-progress: false
 jobs:
   verifier:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 340
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - run: pip install playwright requests && python -m playwright install --with-deps chromium
-      - run: python verif.py
+      - name: Verifier toutes les 5 minutes pendant 5 heures
         env:
           NTFY_SUJET: ${{ secrets.NTFY_SUJET }}
-          
+        run: |
+          for i in $(seq 1 60); do
+            python verif.py || echo "Erreur, on continue"
+            sleep 300
+          done
+      - name: Se relancer tout seul
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run surveillance.yml --ref main -R ${{ github.repository }}
