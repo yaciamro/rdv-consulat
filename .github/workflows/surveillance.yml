@@ -16,3 +16,4 @@ jobs:
       - run: python verif.py
         env:
           NTFY_SUJET: ${{ secrets.NTFY_SUJET }}
+          
